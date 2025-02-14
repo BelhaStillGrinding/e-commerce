@@ -1,0 +1,61 @@
+package com.example.demo.service.implementation;
+
+import com.example.demo.dto.ProductDTO;
+import com.example.demo.error.exception.EntityNotFoundException;
+import com.example.demo.mapper.ProductMapper;
+import com.example.demo.model.Product;
+import com.example.demo.repository.jpa.definition.ProductRepositoryJpa;
+import com.example.demo.service.definition.ProductService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+public class ProductServiceJpa implements ProductService {
+
+    private final ProductRepositoryJpa productRepository;
+    private final ProductMapper productMapper;
+    @Autowired
+    public ProductServiceJpa(ProductRepositoryJpa productRepository, ProductMapper productMapper) {
+        this.productRepository = productRepository;
+        this.productMapper = productMapper;
+    }
+    @Override
+    public ProductDTO insertProduct(ProductDTO dto) {
+        return productMapper.toProductDTO(productRepository.save(productMapper.toProduct(dto)));
+    }
+
+    @Override
+    public ProductDTO getProductById(long id) throws EntityNotFoundException {
+        return productRepository.findById(id).map(productMapper::toProductDTO).orElseThrow(EntityNotFoundException::new);
+    }
+
+    @Override
+    public Page<ProductDTO> getAllProducts(int offset, int pageSize) throws EntityNotFoundException {
+        Page<Product> productPage=productRepository.findAll(PageRequest.of(offset, pageSize));
+        if(productPage.isEmpty())
+            throw new EntityNotFoundException("The page you requested is empty");
+        List<ProductDTO> res=productPage.getContent().stream().map(productMapper::toProductDTO).collect(Collectors.toList());
+        return new PageImpl<>(res,PageRequest.of(offset, pageSize),productPage.getTotalElements());
+    }
+
+    @Override
+    public ProductDTO deleteProduct(long id) throws EntityNotFoundException {
+        Product product=productRepository.findById(id).orElseThrow(EntityNotFoundException::new);
+        return productMapper.toProductDTO(product);
+    }
+
+    @Override
+    public ProductDTO updateProduct(ProductDTO dto) throws EntityNotFoundException {
+        Product updatedProduct=productRepository.findById(dto.getId()).orElseThrow(EntityNotFoundException::new);
+        updatedProduct.setName(dto.getName());
+        updatedProduct.setPrice(dto.getPrice());
+        updatedProduct.setQuantity(dto.getQuantity());
+        return productMapper.toProductDTO(productRepository.save(updatedProduct));
+    }
+}

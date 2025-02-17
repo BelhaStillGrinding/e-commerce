@@ -1,6 +1,7 @@
 package com.example.demo.controller;
 
 import com.example.demo.dto.ClientDTO;
+import com.example.demo.dto.ClientLoginDTO;
 import com.example.demo.service.definition.ClientService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -26,10 +27,15 @@ public class ClientController {
         this.clientService = clientService;
     }
 
-    @PostMapping("/client/create")
+    @PostMapping("/register")
     public ResponseEntity<ClientDTO> addClient(@RequestBody @Valid ClientDTO dto) {
-            return ResponseEntity.ok().body(clientService.insertClient(dto));
+            return ResponseEntity.ok().body(clientService.registerClient(dto));
     }
+    @PostMapping("/login")
+    public ResponseEntity<String> loginClient(@RequestBody ClientLoginDTO dto) {
+        return ResponseEntity.ok().body(clientService.loginClient(dto));
+    }
+
 
     @GetMapping("/client/search")
     public ResponseEntity<ClientDTO> getClient(@RequestParam Long id) throws Exception {

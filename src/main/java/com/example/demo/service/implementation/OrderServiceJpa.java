@@ -20,6 +20,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import javax.transaction.Transactional;
@@ -164,6 +165,18 @@ public class OrderServiceJpa implements OrderService {
         }
         order.setState(OrderState.CANCELATO);
         return orderMapper.toOrderDTO(orderRepository.save(order));
+    }
+
+    @Transactional
+    @Scheduled(fixedRate = 60000)  // Run every minute
+    public void cancelExpiredOrders() throws Exception {
+        // Use the Specification to find pending orders older than 15 minutes
+        List<Order> pendingOrders = orderRepository.findAll(OrderSpecification.isPendingAndOlderThan15Minutes());
+
+        for (Order order : pendingOrders) {
+            // Cancel the order
+            cancelOrder(orderMapper.toOrderDTO(order));
+        }
     }
 
 }

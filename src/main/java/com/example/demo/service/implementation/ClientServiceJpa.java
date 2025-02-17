@@ -1,15 +1,21 @@
 package com.example.demo.service.implementation;
 
 import com.example.demo.dto.ClientDTO;
+import com.example.demo.dto.ClientLoginDTO;
 import com.example.demo.error.exception.EntityNotFoundException;
 import com.example.demo.mapper.ClientMapper;
 import com.example.demo.model.Client;
+import com.example.demo.model.Role;
 import com.example.demo.repository.jpa.definition.ClientRepositoryJpa;
 import com.example.demo.service.definition.ClientService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -19,21 +25,38 @@ import java.util.stream.Collectors;
 @Service
 public class ClientServiceJpa implements ClientService {
 
-
-    private final ClientRepositoryJpa clientRepositoryJpa;
-
-
-    private final ClientMapper clientMapper;
     @Autowired
-    public ClientServiceJpa(ClientRepositoryJpa clientRepositoryJpa, ClientMapper clientMapper) {
-        this.clientRepositoryJpa = clientRepositoryJpa;
-        this.clientMapper = clientMapper;
-    }
+    private ClientRepositoryJpa clientRepositoryJpa;
+
+    @Autowired
+    private ClientMapper clientMapper;
+
+    @Autowired
+    private JWTService jwtService;
+
+    @Autowired
+    AuthenticationManager authenticationManager;
+
+    private BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(12);
+
+
+
 
 
     @Override
-    public ClientDTO insertClient(ClientDTO dto) {
+    public ClientDTO registerClient(ClientDTO dto) {
+        dto.setRole(Role.USER);
+        dto.setPassword(encoder.encode(dto.getPassword()));
         return clientMapper.toClientDTO(clientRepositoryJpa.save(clientMapper.fromClientDTO(dto)));
+    }
+    @Override
+    public String loginClient(ClientLoginDTO dto) {
+        Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getPassword()));
+        if(authentication.isAuthenticated()) {
+            return jwtService.generateToken(dto.getEmail());
+        } else {
+            return "fail";
+        }
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.example.demo.model;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
@@ -16,6 +17,7 @@ import java.util.List;
 @Entity
 @Data
 @NoArgsConstructor
+@AllArgsConstructor
 @Table(name = "clients",uniqueConstraints = @UniqueConstraint(columnNames = {"name","surname"}))
 public class Client implements UserDetails {
     @Id
@@ -36,6 +38,16 @@ public class Client implements UserDetails {
     private Role role;
     @OneToMany(mappedBy = "client")
     private List<Order> orders;
+
+    public Client(Long id, String name, String surname, String email, String phone, Role role, String password) {
+        this.id = id;
+        this.name = name;
+        this.surname = surname;
+        this.email = email;
+        this.phone = phone;
+        this.role = role;
+        this.password = password;
+    }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

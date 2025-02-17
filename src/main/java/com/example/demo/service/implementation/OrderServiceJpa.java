@@ -96,6 +96,7 @@ public class OrderServiceJpa implements OrderService {
     @Override
     public OrderDTO deleteOrder(long id) throws EntityNotFoundException{
         Order order=orderRepository.findById(id).orElseThrow(EntityNotFoundException::new);
+        orderRepository.deleteById(id);
         return orderMapper.toOrderDTO(order);
     }
 

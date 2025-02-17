@@ -1,5 +1,6 @@
 package com.example.demo.model;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import javax.persistence.Entity;
@@ -13,6 +14,7 @@ import javax.persistence.ManyToMany;
 @Entity
 @Data
 @NoArgsConstructor
+@AllArgsConstructor
 @Table(name = "products")
 public class Product {
 
@@ -27,4 +29,7 @@ public class Product {
     private int quantity;
     @ManyToMany(mappedBy = "products")
     private List<Order> orders;
+
+    public Product(long l, String tastiera, int i, int i1) {
+    }
 }

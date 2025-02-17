@@ -47,6 +47,7 @@ public class ProductServiceJpa implements ProductService {
     @Override
     public ProductDTO deleteProduct(long id) throws EntityNotFoundException {
         Product product=productRepository.findById(id).orElseThrow(EntityNotFoundException::new);
+        productRepository.deleteById(id);
         return productMapper.toProductDTO(product);
     }
 

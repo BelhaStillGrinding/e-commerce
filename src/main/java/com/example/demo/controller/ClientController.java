@@ -32,7 +32,7 @@ public class ClientController {
             return ResponseEntity.ok().body(clientService.registerClient(dto));
     }
     @PostMapping("/login")
-    public ResponseEntity<String> loginClient(@RequestBody ClientLoginDTO dto) {
+    public ResponseEntity<String> loginClient(@RequestBody @Valid ClientLoginDTO dto) {
         return ResponseEntity.ok().body(clientService.loginClient(dto));
     }
 

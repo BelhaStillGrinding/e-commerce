@@ -15,6 +15,6 @@ import javax.validation.constraints.Pattern;
 public class ClientLoginDTO {
     @Email(message = "Invalid email format")
     private String email;
-    @Pattern(regexp = "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=])(?=\\S+$).{8,20}$", message = "Password must be between 8 and 20 characters and contain 1 uppercase letter, 1 lowercase letter, 1 digit, and 1 special character")
+    @Pattern(regexp = "^(?=.*\\d)(?=.*[A-Z])(?=.*[a-z])(?=.*[^\\w\\d\\s:])([^\\s]){8,20}$", message = "Password must be between 8 and 20 characters and contain 1 uppercase letter, 1 lowercase letter, 1 digit, and 1 special character")
     private String password;
 }

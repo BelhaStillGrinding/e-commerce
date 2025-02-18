@@ -22,30 +22,34 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-
+import com.example.demo.service.OrderValidator;
+import com.example.demo.service.OrderCalculator;
 import javax.transaction.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
-public class OrderServiceJpa implements OrderService {
+public class OrderServiceImpl implements OrderService {
 
     private final OrderMapper orderMapper;
     private final OrderRepositoryJpa orderRepository;
     private final ProductService productService;
     private final ClientService clientService;
     private final ProductMapper productMapper;
+    private final OrderValidator orderValidator;
+    private final OrderCalculator orderCalculator;
 
     @Autowired
-    public OrderServiceJpa(OrderMapper orderMapper, OrderRepositoryJpa orderRepository, ProductService productService, ClientService clientService, ProductMapper productMapper) {
+    public OrderServiceImpl(OrderMapper orderMapper, OrderRepositoryJpa orderRepository, ProductService productService, ClientService clientService, ProductMapper productMapper, OrderValidator orderValidator, OrderCalculator orderCalculator) {
         this.orderMapper = orderMapper;
         this.orderRepository = orderRepository;
         this.productService = productService;
         this.clientService = clientService;
         this.productMapper = productMapper;
+        this.orderValidator = orderValidator;
+        this.orderCalculator = orderCalculator;
     }
     @Override
     public OrderDTO createOrder(OrderDTO dto) throws Exception{
@@ -56,11 +60,9 @@ public class OrderServiceJpa implements OrderService {
                 throw new RuntimeException(e);
             }
         }).collect(Collectors.toList()));
-        for(ProductDTO p:dto.getProducts()) {
-            ProductDTO product=productService.getProductById(p.getId());
-            if(product.getQuantity()<1)
-                throw new ProcessOrderException("Product"+product.getName()+" out of stock");
-        }
+        orderValidator.validateOrderProducts(dto);
+        dto.setTotal(orderCalculator.calculateOrderTotal(dto));
+        orderValidator.validateOrderProducts(dto);
         for(ProductDTO p:dto.getProducts()) {
             p.setQuantity(p.getQuantity() - 1);
             productService.updateProduct(p);
@@ -76,7 +78,8 @@ public class OrderServiceJpa implements OrderService {
 
     @Override
     public OrderDTO getOrderById(long id) throws EntityNotFoundException{
-        return orderRepository.findById(id).map(orderMapper::toOrderDTO).orElseThrow(EntityNotFoundException::new);
+        orderValidator.validateOrderExists(id);
+        return orderMapper.toOrderDTO(orderRepository.findById(id).get());
     }
 
     @Override
@@ -95,7 +98,8 @@ public class OrderServiceJpa implements OrderService {
 
     @Override
     public OrderDTO deleteOrder(long id) throws EntityNotFoundException{
-        Order order=orderRepository.findById(id).orElseThrow(EntityNotFoundException::new);
+        orderValidator.validateOrderExists(id);
+        Order order=orderRepository.findById(id).get();
         orderRepository.deleteById(id);
         return orderMapper.toOrderDTO(order);
     }
@@ -103,27 +107,20 @@ public class OrderServiceJpa implements OrderService {
     @Transactional
     @Override
     public OrderDTO updateOrder(OrderDTO dto) throws Exception{
-        Optional<Order> order=orderRepository.findById(dto.getId());
-        if(!order.isPresent()) {
-            throw new EntityNotFoundException("Order not found");
-        }
-        if(order.get().getState().equals(OrderState.COMPLETATO)){
+        orderValidator.validateOrderExists(dto.getId());
+        Order order=orderRepository.findById(dto.getId()).get();
+        if(order.getState().equals(OrderState.COMPLETATO)){
             throw new ProcessOrderException("The order is already completed therefore you can't update it");
         }
 
-        for(ProductDTO p:dto.getProducts()) {
-            ProductDTO product=productService.getProductById(p.getId());
-            if(product.getQuantity()<1)
-                throw new ProcessOrderException("Product"+product.getName()+" out of stock");
-        }
+        orderValidator.validateOrderProducts(dto);
         for(ProductDTO p:dto.getProducts()) {
             ProductDTO product=productService.getProductById(p.getId());
             product.setQuantity(product.getQuantity() - 1);
             productService.updateProduct(product);
         }
-        dto.setTotal(dto.getProducts().stream().mapToDouble(ProductDTO::getPrice).sum());
-        if(dto.getTotal()>1000)
-            throw new ProcessOrderException("The total price of products can't be greater than 1000");
+        dto.setTotal(orderCalculator.calculateOrderTotal(dto));
+        orderValidator.validateOrderTotal(dto);
         dto.setOrderDate(LocalDateTime.now());
         dto.setClient(clientService.getClientById(dto.getClient().getId()));
         dto.setState(OrderState.PENDING);
@@ -145,7 +142,8 @@ public class OrderServiceJpa implements OrderService {
     @Transactional
     @Override
     public OrderDTO processOrder(OrderDTO dto) throws Exception {
-        Order order=orderRepository.findById(dto.getId()).orElseThrow(()->new EntityNotFoundException("Order not found"));
+        orderValidator.validateOrderExists(dto.getId());
+        Order order=orderRepository.findById(dto.getId()).get();
         if(order.getState()!=OrderState.PENDING) {
             throw new ProcessOrderException("Only Pending orders can be processed");
         }
@@ -156,7 +154,8 @@ public class OrderServiceJpa implements OrderService {
     @Transactional
     @Override
     public OrderDTO cancelOrder(OrderDTO dto) throws Exception {
-        Order order=orderRepository.findById(dto.getId()).orElseThrow(()->new EntityNotFoundException("Order not found"));
+        orderValidator.validateOrderExists(dto.getId());
+        Order order=orderRepository.findById(dto.getId()).get();
         if(order.getState()!=OrderState.PENDING) {
             throw new ProcessOrderException("Only Pending orders can be cancelled, this order is "+order.getState());
         }

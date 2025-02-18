@@ -8,9 +8,8 @@ import com.example.demo.mapper.OrderMapper;
 import com.example.demo.model.*;
 import com.example.demo.repository.jpa.definition.OrderRepositoryJpa;
 import com.example.demo.service.definition.ClientService;
-import com.example.demo.service.definition.OrderService;
 import com.example.demo.service.definition.ProductService;
-import com.example.demo.service.implementation.OrderServiceJpa;
+import com.example.demo.service.implementation.OrderServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -39,7 +38,7 @@ public class OrderServiceTests {
     OrderMapper orderMapper;
 
     @InjectMocks
-    OrderServiceJpa orderService;
+    OrderServiceImpl orderService;
     @Mock
     ProductService productService;
 

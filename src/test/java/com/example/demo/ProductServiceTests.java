@@ -5,7 +5,7 @@ import com.example.demo.dto.ProductDTO;
 import com.example.demo.mapper.ProductMapper;
 import com.example.demo.model.Product;
 import com.example.demo.repository.jpa.definition.ProductRepositoryJpa;
-import com.example.demo.service.implementation.ProductServiceJpa;
+import com.example.demo.service.implementation.ProductServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -31,7 +31,7 @@ public class ProductServiceTests {
     @Mock
     private ProductMapper productMapper;
     @InjectMocks
-    private ProductServiceJpa productService;
+    private ProductServiceImpl productService;
 
     ProductDTO productdto1= new ProductDTO(1L,"Bici",200,3);
     ProductDTO productdto2= new ProductDTO(2L,"Cuffie",70,4);

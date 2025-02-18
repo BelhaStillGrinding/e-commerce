@@ -19,11 +19,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -136,4 +140,25 @@ public class ClientServiceTests {
         assertEquals(clientDTO.getEmail(), res.getEmail());
         verify(clientRepositoryJpa,times(1)).save(client);
     }
+
+    @Test
+    public void testGetAllClients() throws Exception{
+        int offset = 0;
+        int pageSize = 5;
+
+        Page<Client> clientPage= new PageImpl<>(List.of(client), PageRequest.of(offset,pageSize),1);
+        when(clientRepositoryJpa.findAll(PageRequest.of(offset,pageSize))).thenReturn(clientPage);
+
+        when(clientMapper.toClientDTO(client)).thenReturn(clientDTO);
+
+        Page<ClientDTO> res= clientService.getAllClients(offset, pageSize);
+
+        assertNotNull(res);
+        assertEquals(1,res.getTotalElements());
+        assertEquals(clientDTO.getEmail(),res.getContent().get(0).getEmail());
+
+        verify(clientRepositoryJpa,times(1)).findAll(PageRequest.of(offset,pageSize));
+        verify(clientMapper,times(1)).toClientDTO(client);
+    }
+
 }

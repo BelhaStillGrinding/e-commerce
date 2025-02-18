@@ -20,6 +20,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -143,6 +146,26 @@ public class OrderServiceTests {
         assertNotNull(res);
         assertEquals(orderDTO.getTotal(), res.getTotal());
         verify(orderRepositoryJpa, times(1)).save(order);
+    }
+
+    @Test
+    public void testGetAllOrders() throws Exception{
+        int offset = 0;
+        int pageSize = 5;
+
+        Page<Order> productPage = new PageImpl<>(List.of(order), PageRequest.of(offset,pageSize),1);
+        when(orderRepositoryJpa.findAll(PageRequest.of(offset,pageSize))).thenReturn(productPage);
+
+        when(orderMapper.toOrderDTO(order)).thenReturn(orderDTO);
+
+        Page<OrderDTO> res= orderService.getAllOrders(offset, pageSize);
+
+        assertNotNull(res);
+        assertEquals(1,res.getTotalElements());
+        assertEquals(1,res.getContent().size());
+        assertEquals(orderDTO.getTotal(), res.getContent().get(0).getTotal());
+
+        verify(orderRepositoryJpa, times(1)).findAll(PageRequest.of(offset,pageSize));
     }
 
 }

@@ -100,7 +100,7 @@ public class OrderServiceImpl implements OrderService {
     public OrderDTO deleteOrder(long id) throws EntityNotFoundException{
         orderValidator.validateOrderExists(id);
         Order order=orderRepository.findById(id).get();
-        orderRepository.deleteById(id);
+        orderRepository.delete(order);
         return orderMapper.toOrderDTO(order);
     }
 

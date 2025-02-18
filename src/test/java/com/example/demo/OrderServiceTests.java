@@ -7,9 +7,12 @@ import com.example.demo.error.exception.EntityNotFoundException;
 import com.example.demo.mapper.OrderMapper;
 import com.example.demo.model.*;
 import com.example.demo.repository.jpa.definition.OrderRepositoryJpa;
+import com.example.demo.service.OrderCalculator;
+import com.example.demo.service.OrderValidator;
 import com.example.demo.service.definition.ClientService;
 import com.example.demo.service.definition.ProductService;
 import com.example.demo.service.implementation.OrderServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -23,8 +26,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -41,99 +43,106 @@ public class OrderServiceTests {
     OrderServiceImpl orderService;
     @Mock
     ProductService productService;
+    @Mock
+    OrderValidator orderValidator;
+    @Mock
+    OrderCalculator orderCalculator;
 
     @Mock
     ClientService clientService;
 
-    Product product1= new Product(1L,"Bici",200,3);
-    Product product2= new Product(2L,"Cuffie",70,4);
-    Product product3= new Product(3L,"Tastiera",20,10);
+    private Order order;
+    private OrderDTO orderDTO;
+    private Client client;
+    private ClientDTO clientDTO;
+    private List<Product> productList;
+    private List<ProductDTO> productDTOList;
 
-    Client client = new Client(1L,"Belhassen","Ben Ali","b.belhassen@yahoo.com","+393276867510", Role.USER,"Test123!");
+    @BeforeEach
+    void setUp() {
+        client = new Client(1L, "John", "Doe", "john.doe@example.com", "+123456789", Role.USER, "password");
+        clientDTO = new ClientDTO(1L, "John", "Doe", "john.doe@example.com", "+123456789", "password", Role.USER);
 
-    List<Product> productList= Arrays.asList(product1,product2,product3);
-    Order order1 = new Order(1L, LocalDateTime.now(),200, OrderState.PENDING,client, productList);
+        Product product1 = new Product(1L, "Bici", 200, 3);
+        Product product2 = new Product(2L, "Cuffie", 70, 4);
+        Product product3 = new Product(3L, "Tastiera", 20, 10);
 
+        productList = Arrays.asList(product1, product2, product3);
 
-    ProductDTO productdto1= new ProductDTO(1L,"Bici",200,8);
-    ProductDTO productdto2= new ProductDTO(2L,"Cuffie",70,4);
-    ProductDTO productdto3= new ProductDTO(3L,"Tastiera",20,10);
+        ProductDTO productDTO1 = new ProductDTO(1L, "Bici", 200, 3);
+        ProductDTO productDTO2 = new ProductDTO(2L, "Cuffie", 70, 4);
+        ProductDTO productDTO3 = new ProductDTO(3L, "Tastiera", 20, 10);
 
-    ClientDTO clientdto = new ClientDTO(1L,"Belhassen","Ben Ali","b.belhassen@yahoo.com","+393276867510","Test123!", Role.USER);
+        productDTOList = Arrays.asList(productDTO1, productDTO2, productDTO3);
 
-    List<ProductDTO> productdtoList= Arrays.asList(productdto1,productdto2,productdto3);
-    OrderDTO orderdto1 = new OrderDTO(1L, LocalDateTime.now(),200, productdtoList,clientdto, OrderState.PENDING);
-    @Test
-    public void findAll() {
+        order = new Order(1L, LocalDateTime.now(), 290, OrderState.PENDING, client,productList);
+        orderDTO = new OrderDTO(1L, LocalDateTime.now(), 290, productDTOList, clientDTO, OrderState.PENDING);
 
     }
-    @Test
-    public void findById() throws EntityNotFoundException {
-        when(orderRepositoryJpa.findById(1L)).thenReturn(Optional.ofNullable(order1));
 
-        when(orderMapper.toOrderDTO(order1)).thenReturn(orderdto1);
-        when(orderMapper.toOrder(orderdto1)).thenReturn(order1);
+    @Test
+    public void testCreateOrder() throws Exception{
+        when(orderMapper.toOrder(orderDTO)).thenReturn(order);
+        when(orderMapper.toOrderDTO(order)).thenReturn(orderDTO);
+        when(orderRepositoryJpa.save(order)).thenReturn(order);
+        when(productService.getProductById(anyLong())).thenReturn(productDTOList.get(0));
+        when(clientService.getClientById(anyLong())).thenReturn(clientDTO);
+
+        OrderDTO res= orderService.createOrder(orderDTO);
+
+        assertNotNull(res);
+        assertEquals(orderDTO.getTotal(), res.getTotal());
+        verify(orderRepositoryJpa, times(1)).save(order);
+    }
+
+    @Test
+    public void testGetOrderById() throws Exception{
+        when(orderRepositoryJpa.findById(1L)).thenReturn(Optional.of(order));
+        when(orderMapper.toOrderDTO(order)).thenReturn(orderDTO);
 
         OrderDTO res= orderService.getOrderById(1L);
 
-        assertEquals(res, orderdto1);
-        assertEquals(200,res.getTotal());
-        verify(orderRepositoryJpa).findById(1L);
-
-
-    }
-    @Test
-    public void create() throws Exception {
-        when(orderMapper.toOrderDTO(order1)).thenReturn(orderdto1);
-        when(orderMapper.toOrder(orderdto1)).thenReturn(order1);
-
-        when(orderRepositoryJpa.save(order1)).thenReturn(order1);
-        when(productService.getProductById(1L)).thenReturn(productdto1);
-        when(productService.getProductById(2L)).thenReturn(productdto2);
-        when(productService.getProductById(3L)).thenReturn(productdto3);
-        when(clientService.getClientById(1L)).thenReturn(clientdto);
-
-        OrderDTO res = orderService.createOrder(orderdto1);
-        assertEquals(res, orderdto1);
-        verify(orderRepositoryJpa).save(order1);
-        verify(orderMapper,times(1)).toOrder(orderdto1);
-        verify(orderMapper,times(1)).toOrderDTO(order1);
+        assertNotNull(res);
+        assertEquals(orderDTO.getTotal(), res.getTotal());
+        verify(orderRepositoryJpa, times(1)).findById(1L);
     }
 
     @Test
-    public void update() throws Exception {
-        OrderDTO orderdto2 = new OrderDTO(2L, LocalDateTime.now(),300, productdtoList,clientdto, OrderState.PENDING);
-        Order order2 = new Order(2L, LocalDateTime.now(),300, OrderState.PENDING,client, productList);
+    public void testGetOrderById_NotFound() throws Exception{
+        when(orderRepositoryJpa.existsById(1L)).thenReturn(false);
+        doThrow(new EntityNotFoundException()).when(orderValidator).validateOrderExists(1L);
+        assertThrows(EntityNotFoundException.class, () -> orderService.getOrderById(1L));
+        verify(orderRepositoryJpa, times(0)).findById(1L);
+    }
 
-        when(orderRepositoryJpa.findById(2L)).thenReturn(Optional.of(order2));
-        when(productService.getProductById(1L)).thenReturn(productdto1);
-        when(productService.getProductById(2L)).thenReturn(productdto2);
-        when(productService.getProductById(3L)).thenReturn(productdto3);
-        when(clientService.getClientById(1L)).thenReturn(clientdto);
-        when(orderService.updateOrder(orderdto2)).thenReturn(orderdto2);
+    @Test
+    public void testDeleteOrder() throws Exception{
+        when(orderRepositoryJpa.findById(1L)).thenReturn(Optional.of(order));
+        when(orderMapper.toOrderDTO(order)).thenReturn(orderDTO);
+        doNothing().when(orderRepositoryJpa).deleteById(1L);
 
-        when(orderService.createOrder(orderdto2)).thenReturn(orderdto2);
-        when(orderMapper.toOrder(orderdto2)).thenReturn(order2);
-        when(orderMapper.toOrderDTO(order2)).thenReturn(orderdto2);
-        orderdto2= orderService.createOrder(orderdto2);
+        OrderDTO res= orderService.deleteOrder(1L);
+        assertNotNull(res);
+        assertEquals(orderDTO.getTotal(), res.getTotal());
+        verify(orderRepositoryJpa, times(1)).delete(order);
+    }
+
+    @Test
+    public void testUpdateOrder() throws Exception{
+        when(orderRepositoryJpa.findById(1L)).thenReturn(Optional.of(order));
+        when(orderRepositoryJpa.save(order)).thenReturn(order);
+        when(orderMapper.toOrderDTO(order)).thenReturn(orderDTO);
+        when(orderMapper.toOrder(orderDTO)).thenReturn(order);
+        when(productService.getProductById(1L)).thenReturn(productDTOList.get(0));
+        when(productService.getProductById(2L)).thenReturn(productDTOList.get(1));
+        when(productService.getProductById(3L)).thenReturn(productDTOList.get(2));
 
 
-        orderdto2.setProducts(Arrays.asList(productdto3,productdto2));
-        OrderDTO res= orderService.updateOrder(orderdto2);
-
+        OrderDTO res= orderService.updateOrder(orderDTO);
 
         assertNotNull(res);
-        assertEquals(2, res.getProducts().size());
-    }
-    @Test
-    public void delete() throws Exception {
-        Long id= 1L;
-        when(orderRepositoryJpa.findById(id)).thenReturn(Optional.of(order1));
-        doNothing().when(orderRepositoryJpa).delete(order1);
-        when(orderService.deleteOrder(id)).thenReturn(orderdto1);
-
-        verify(orderRepositoryJpa, times(1)).deleteById(id);
-        verify(orderRepositoryJpa,times(1)).findById(id);
+        assertEquals(orderDTO.getTotal(), res.getTotal());
+        verify(orderRepositoryJpa, times(1)).save(order);
     }
 
 }
